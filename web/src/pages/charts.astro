@@ -1,0 +1,32 @@
+---
+import Base from "~/layouts/Base.astro"
+import Charts from "~/components/Charts.tsx"
+import type { ChartModel } from "~/components/Charts.tsx"
+import { getCatalog } from "~/lib/catalog"
+
+const catalog = getCatalog()
+const models: ChartModel[] = catalog.models.map((m) => {
+  const costs = m.costByProvider ? Object.values(m.costByProvider) : []
+  const inMin = costs.length ? Math.min(...costs.map((c) => c.input)) : m.cost?.input
+  const outMin = costs.length ? Math.min(...costs.map((c) => c.output)) : m.cost?.output
+  return {
+    id: m.id,
+    name: m.name,
+    lab: m.lab,
+    slug: m.slug,
+    ctx: m.limit?.context,
+    inMin,
+    outMin,
+    benchmarks: m.benchmarks.map((b) => ({ name: b.name, score: b.score })),
+  }
+})
+---
+<Base current="charts" title="Charts">
+  <section class="container" style="padding-top:28px">
+    <h1 style="margin:0 0 4px;font-size:24px">Charts</h1>
+    <p class="muted" style="margin:0 0 18px">
+      Visualise the landscape — context window vs. price, and benchmark leaderboards. Built from {models.length} models.
+    </p>
+    <Charts client:load models={models} />
+  </section>
+</Base>

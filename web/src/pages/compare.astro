@@ -1,0 +1,123 @@
+---
+import Base from "~/layouts/Base.astro"
+import Compare from "~/components/Compare.tsx"
+import type { CompareModel } from "~/components/Compare.tsx"
+import { getCatalog, priceRange } from "~/lib/catalog"
+
+const catalog = getCatalog()
+const labNameOf = new Map(catalog.labs.map((l) => [l.id, l.name]))
+
+const models: CompareModel[] = catalog.models.map((m) => {
+  const costs = m.costByProvider ? Object.values(m.costByProvider) : []
+  const inMin = costs.length ? Math.min(...costs.map((c) => c.input)) : m.cost?.input
+  const outMin = costs.length ? Math.min(...costs.map((c) => c.output)) : m.cost?.output
+  return {
+    id: m.id,
+    name: m.name,
+    lab: m.lab,
+    labName: labNameOf.get(m.lab) ?? m.lab,
+    slug: m.slug,
+    ctx: m.limit?.context,
+    maxOut: m.limit?.output,
+    inMin,
+    outMin,
+    providers: costs.length || (m.cost ? 1 : 0),
+    reasoning: m.reasoning,
+    toolCall: m.toolCall,
+    openWeights: m.openWeights,
+    attachment: m.attachment,
+    temperature: m.temperature,
+    knowledge: m.knowledge,
+    releaseDate: m.releaseDate,
+    family: m.family,
+    benchmarks: m.benchmarks.map((b) => ({ name: b.name, score: b.score })),
+  }
+})
+---
+<Base current="compare" title="Compare">
+  <section class="container" style="padding-top:28px">
+    <h1 style="margin:0 0 4px;font-size:24px">Compare</h1>
+    <p class="muted" style="margin:0 0 18px">
+      Pick any models to see specs, pricing (min across providers), and capabilities side by side. The best value in each row is highlighted.
+    </p>
+    <Compare client:load models={models} initialIds={[]} />
+  </section>
+
+  <style is:global>
+    .add-bar {
+      position: relative;
+      max-width: 460px;
+      margin-bottom: 16px;
+    }
+    .suggest {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      z-index: 30;
+      overflow: hidden;
+    }
+    .suggest-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 8px 11px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      text-align: left;
+    }
+    .suggest-item:last-child {
+      border-bottom: 0;
+    }
+    .suggest-item:hover {
+      background: var(--bg-elev-2);
+    }
+    .cmp-scroll {
+      overflow-x: auto;
+    }
+    .cmp-table {
+      min-width: 100%;
+    }
+    .cmp-table .label-col {
+      color: var(--text-faint);
+      font-size: 12px;
+      white-space: nowrap;
+      position: sticky;
+      left: 0;
+      background: var(--bg-elev);
+      z-index: 2;
+    }
+    .cmp-table th {
+      vertical-align: bottom;
+      min-width: 150px;
+    }
+    .cmp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cmp-head .x {
+      background: transparent;
+      border: 0;
+      color: var(--text-faint);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .cmp-head .x:hover {
+      color: var(--red);
+    }
+  </style>
+</Base>

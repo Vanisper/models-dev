@@ -1,0 +1,97 @@
+---
+import Base from "~/layouts/Base.astro"
+import ModelCard from "~/components/ModelCard.astro"
+import { getCatalog, getStats, logoUrl } from "~/lib/catalog"
+
+const catalog = getCatalog()
+const stats = getStats()
+
+// A few recently-released models for the hero strip.
+const recent = [...catalog.models]
+  .filter((m) => m.releaseDate)
+  .sort((a, b) => (b.releaseDate! > a.releaseDate! ? 1 : -1))
+  .slice(0, 6)
+
+// Cheapest reasoning models (by min output price).
+const cheapReasoning = catalog.models
+  .filter((m) => m.reasoning && m.costByProvider)
+  .map((m) => ({ m, out: Math.min(...Object.values(m.costByProvider!).map((c) => c.output)) }))
+  .sort((a, b) => a.out - b.out)
+  .slice(0, 3)
+  .map((x) => x.m)
+
+const largestContext = [...catalog.models]
+  .filter((m) => m.limit?.context)
+  .sort((a, b) => b.limit!.context! - a.limit!.context!)
+  .slice(0, 3)
+---
+<Base current="home">
+  <section class="container" style="padding-top:36px;padding-bottom:12px">
+    <h1 style="font-size:30px;letter-spacing:-0.02em;margin-bottom:8px">
+      AI model catalog
+    </h1>
+    <p class="muted" style="font-size:15px;max-width:620px;margin-bottom:22px">
+      A local viewer over the open <a href="https://models.dev">models.dev</a> database —
+      {stats.models} models from {stats.labs} labs, with pricing across providers,
+      benchmarks, context limits, and capabilities. Refresh with
+      <code class="mono">pnpm data:update</code>.
+    </p>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="n">{stats.models}</div><div class="l">Models</div></div>
+      <div class="stat"><div class="n">{stats.labs}</div><div class="l">Labs</div></div>
+      <div class="stat"><div class="n">{stats.withCost}</div><div class="l">With pricing</div></div>
+      <div class="stat"><div class="n">{stats.reasoning}</div><div class="l">Reasoning</div></div>
+      <div class="stat"><div class="n">{stats.openWeights}</div><div class="l">Open weights</div></div>
+      <div class="stat"><div class="n">{stats.withBenchmarks}</div><div class="l">Benchmarked</div></div>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-title">
+      <h2>Recently released</h2>
+      <a href="/models" class="faint">All models →</a>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+      {recent.map((m) => <ModelCard model={m} />)}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-title">
+      <h2>Cheapest reasoning models</h2>
+      <span class="count">by min output / M tok</span>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+      {cheapReasoning.map((m) => <ModelCard model={m} />)}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-title">
+      <h2>Largest context windows</h2>
+      <a href="/charts" class="faint">More charts →</a>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+      {largestContext.map((m) => <ModelCard model={m} />)}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-title">
+      <h2>Labs</h2>
+      <a href="/labs" class="faint">All labs →</a>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+      {catalog.labs.map((lab) => (
+        <a class="card hover" href={`/labs/${lab.id}`} style="display:flex;align-items:center;gap:11px;padding:13px 14px">
+          <img src={logoUrl(lab.id)} alt="" class="lab-logo" loading="lazy" width="22" height="22" />
+          <div style="min-width:0">
+            <div style="font-weight:600;font-size:13.5px">{lab.name}</div>
+            <div class="tag">{lab.models.length} models</div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>

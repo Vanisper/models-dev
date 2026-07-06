@@ -1,0 +1,51 @@
+---
+import Base from "~/layouts/Base.astro"
+import ModelCard from "~/components/ModelCard.astro"
+import { getCatalog, logoUrl, priceRange, formatPricePerMTok } from "~/lib/catalog"
+
+const catalog = getCatalog()
+
+const labCards = catalog.labs
+  .map((l) => {
+    const priced = l.models.filter((m) => m.cost || m.costByProvider)
+    const avgIn =
+      priced.length === 0
+        ? undefined
+        : priced.reduce((s, m) => {
+            const r = priceRange(m)
+            return s + (r?.min.input ?? 0)
+          }, 0) / priced.length
+    return {
+      id: l.id,
+      name: l.name,
+      description: l.description,
+      modelCount: l.models.length,
+      providerCount: l.providerCount ?? 0,
+      logo: logoUrl(l.id),
+      avgIn,
+    }
+  })
+  .sort((a, b) => b.modelCount - a.modelCount)
+---
+<Base current="labs" title="Labs">
+  <section class="container" style="padding-top:28px">
+    <h1 style="margin:0 0 4px;font-size:24px">Labs</h1>
+    <p class="muted" style="margin:0 0 20px">{labCards.length} research labs and providers publishing the models in this catalog.</p>
+
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+      {labCards.map((l) => (
+        <a class="card hover" href={`/labs/${l.id}`} style="display:block">
+          <div class="row" style="gap:12px;margin-bottom:9px">
+            <img src={l.logo} alt="" class="lab-logo lg" loading="lazy" width="40" height="40" />
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:650;font-size:15px">{l.name}</div>
+              <div class="tag">{l.modelCount} models · {l.providerCount} providers</div>
+            </div>
+          </div>
+          {l.description && <p class="muted" style="margin:0 0 10px;font-size:12.8px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{l.description}</p>}
+          {l.avgIn !== undefined && <div class="tag">avg input ≈ {formatPricePerMTok(l.avgIn)}</div>}
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>

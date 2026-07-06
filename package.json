@@ -1,0 +1,19 @@
+{
+  "name": "models-dev-viewer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local web viewer over the models.dev model catalog (Astro + scripted data pipeline).",
+  "scripts": {
+    "data:fetch": "bash scripts/fetch-data.sh",
+    "data:build": "node scripts/build-catalog.mjs",
+    "data:update": "pnpm data:fetch && pnpm data:build",
+    "dev": "pnpm --dir web dev",
+    "build": "pnpm data:update && pnpm --dir web build",
+    "preview": "pnpm --dir web preview",
+    "astro": "pnpm --dir web astro"
+  },
+  "packageManager": "pnpm@10.32.1",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "sharp"]
+  }
+}

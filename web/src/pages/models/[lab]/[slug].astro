@@ -1,0 +1,205 @@
+---
+import Base from "~/layouts/Base.astro"
+import {
+  getCatalog,
+  findModel,
+  formatPricePerMTok,
+  formatContext,
+  formatDate,
+  priceRange,
+  logoUrl,
+} from "~/lib/catalog"
+
+export function getStaticPaths() {
+  return getCatalog().models.map((m) => ({
+    params: { lab: m.lab, slug: m.slug },
+    props: { id: m.id },
+  }))
+}
+
+const { id } = Astro.props
+const model = findModel(Astro.params.lab!, Astro.params.slug!)
+if (!model) {
+  return Astro.redirect("/models")
+}
+const catalog = getCatalog()
+const lab = catalog.labs.find((l) => l.id === model.lab)
+const range = priceRange(model)
+
+const providerRows = Object.entries(model.costByProvider ?? {})
+  .map(([provider, c]) => ({ provider, ...c }))
+  .sort((a, b) => (a.input ?? 0) - (b.input ?? 0))
+
+const siblings = (lab?.models ?? [])
+  .filter((m) => m.id !== model.id)
+  .slice(0, 6)
+
+const flagList: { label: string; on: boolean }[] = [
+  { label: "Reasoning", on: model.reasoning },
+  { label: "Tool calls", on: model.toolCall },
+  { label: "Open weights", on: model.openWeights },
+  { label: "Vision / attachments", on: model.attachment },
+  { label: "Temperature", on: model.temperature },
+]
+---
+<Base current="models" title={model.name}>
+  <section class="container" style="padding-top:26px">
+    <div class="row" style="margin-bottom:8px;gap:14px">
+      <img src={logoUrl(model.lab)} alt="" class="lab-logo lg" width="40" height="40" />
+      <div style="min-width:0;flex:1">
+        <div class="row wrap" style="gap:10px">
+          <h1 style="margin:0;font-size:25px">{model.name}</h1>
+          {model.family && <span class="badge">{model.family}</span>}
+        </div>
+        <div class="tag" style="margin-top:3px">{model.id} · <a href={`/labs/${model.lab}`}>{lab?.name ?? model.lab}</a></div>
+      </div>
+    </div>
+    {model.description && <p class="muted" style="font-size:15px;max-width:760px">{model.description}</p>}
+
+    <div class="chip-row" style="margin:14px 0 4px">
+      {model.reasoning && <span class="badge accent">reasoning</span>}
+      {model.toolCall && <span class="badge green">tool calls</span>}
+      {model.openWeights && <span class="badge amber">open weights</span>}
+      {model.attachment && <span class="badge">vision</span>}
+      {model.modalities.input.map((mm) => <span class="badge">in: {mm}</span>)}
+      {model.modalities.output.map((mm) => <span class="badge">out: {mm}</span>)}
+    </div>
+  </section>
+
+  <section class="container detail-grid two" style="padding-top:18px">
+    <div>
+      <!-- Pricing -->
+      {range ? (
+        <div class="card" style="margin-bottom:14px">
+          <div class="split wrap" style="margin-bottom:12px">
+            <h2 style="margin:0;font-size:16px">Pricing</h2>
+            <span class="tag">USD per million tokens · {range.providers} provider{range.providers > 1 ? "s" : ""}</span>
+          </div>
+          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px">
+            <div class="stat" style="padding:11px 13px">
+              <div class="l">Input (min–max)</div>
+              <div class="n" style="font-size:17px">{formatPricePerMTok(range.min.input)}{range.min.input !== range.max.input ? ` – ${formatPricePerMTok(range.max.input)}` : ""}</div>
+            </div>
+            <div class="stat" style="padding:11px 13px">
+              <div class="l">Output (min–max)</div>
+              <div class="n" style="font-size:17px">{formatPricePerMTok(range.min.output)}{range.min.output !== range.max.output ? ` – ${formatPricePerMTok(range.max.output)}` : ""}</div>
+            </div>
+            {range.min.cacheRead !== undefined && (
+              <div class="stat" style="padding:11px 13px">
+                <div class="l">Cache read</div>
+                <div class="n" style="font-size:17px">{formatPricePerMTok(range.min.cacheRead)}</div>
+              </div>
+            )}
+          </div>
+
+          {providerRows.length > 1 && (
+            <div style="overflow-x:auto">
+              <table class="table">
+                <thead>
+                  <tr><th>Provider</th><th class="num">In</th><th class="num">Out</th><th class="num">Cache R</th><th class="num">Cache W</th></tr>
+                </thead>
+                <tbody>
+                  {providerRows.map((r) => (
+                    <tr>
+                      <td>{r.provider}</td>
+                      <td class="num">{formatPricePerMTok(r.input)}</td>
+                      <td class="num">{formatPricePerMTok(r.output)}</td>
+                      <td class="num">{r.cacheRead !== undefined ? formatPricePerMTok(r.cacheRead) : "—"}</td>
+                      <td class="num">{r.cacheWrite !== undefined ? formatPricePerMTok(r.cacheWrite) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div class="card" style="margin-bottom:14px">
+          <h2 style="margin:0;font-size:16px">Pricing</h2>
+          <p class="faint" style="margin:8px 0 0">No provider pricing available for this model.</p>
+        </div>
+      )}
+
+      <!-- Benchmarks -->
+      {model.benchmarks.length > 0 && (
+        <div class="card" style="margin-bottom:14px">
+          <div class="split wrap" style="margin-bottom:10px">
+            <h2 style="margin:0;font-size:16px">Benchmarks</h2>
+            <span class="tag">{model.benchmarks.length} entries</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="table">
+              <thead>
+                <tr><th>Name</th><th class="num">Score</th><th>Metric</th><th>Harness</th><th>Variant</th></tr>
+              </thead>
+              <tbody>
+                {model.benchmarks.map((b) => (
+                  <tr>
+                    <td><strong>{b.name}</strong>{b.version && <span class="tag" style="margin-left:6px">v{b.version}</span>}</td>
+                    <td class="num">{b.score}</td>
+                    <td class="faint">{b.metric ?? "—"}</td>
+                    <td class="faint">{b.harness ?? "—"}</td>
+                    <td class="faint">{b.variant ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <!-- Weights -->
+      {model.weights.length > 0 && (
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px">Weights & downloads</h2>
+          <div class="chip-row">
+            {model.weights.map((w) => (
+              <a class="btn" href={w.url} target="_blank" rel="noopener">{w.label} ↗</a>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+
+    <!-- Sidebar -->
+    <aside>
+      <div class="card" style="margin-bottom:14px">
+        <h2 style="margin:0 0 12px;font-size:15px">Specs</h2>
+        <dl class="kv">
+          <dt>Context</dt><dd class="mono">{formatContext(model.limit?.context)}</dd>
+          <dt>Max output</dt><dd class="mono">{formatContext(model.limit?.output)}</dd>
+          <dt>Knowledge</dt><dd>{model.knowledge ?? "—"}</dd>
+          <dt>Released</dt><dd>{formatDate(model.releaseDate)}</dd>
+          <dt>Updated</dt><dd>{formatDate(model.lastUpdated)}</dd>
+          <dt>Family</dt><dd>{model.family ?? "—"}</dd>
+        </dl>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h2 style="margin:0 0 10px;font-size:15px">Capabilities</h2>
+        <div class="grid" style="gap:6px">
+          {flagList.map((f) => (
+            <div class="split" style="font-size:13px">
+              <span class={f.on ? "" : "faint"}>{f.label}</span>
+              {f.on ? <span class="badge green" style="font-size:10px">yes</span> : <span class="tag">no</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {siblings.length > 0 && (
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:15px">More from {lab?.name}</h2>
+          <div class="grid" style="gap:6px">
+            {siblings.map((s) => (
+              <a class="row" href={`/models/${s.lab}/${s.slug}`} style="gap:9px;font-size:13px">
+                <img src={logoUrl(s.lab)} alt="" class="lab-logo" width="20" height="20" loading="lazy" />
+                <span>{s.name}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </aside>
+  </section>
+</Base>

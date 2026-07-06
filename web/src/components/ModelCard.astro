@@ -1,0 +1,54 @@
+---
+import type { ModelCatalogEntry } from "~/lib/catalog"
+import { formatContext, formatPricePerMTok, priceRange, logoUrl } from "~/lib/catalog"
+
+interface Props {
+  model: ModelCatalogEntry
+}
+
+const { model } = Astro.props
+const labName = model.lab
+const href = `/models/${model.lab}/${model.slug}`
+const range = priceRange(model)
+const inPrice = range ? formatPricePerMTok(range.min.input) : "—"
+const outPrice = range ? formatPricePerMTok(range.min.output) : "—"
+const ctx = formatContext(model.limit?.context)
+---
+<a class="card model-card hover" href={href}>
+  <div class="row" style="gap:11px;margin-bottom:8px">
+    <img src={logoUrl(model.lab)} alt="" class="lab-logo" loading="lazy" width="22" height="22" />
+    <div style="min-width:0;flex:1">
+      <div class="row" style="gap:7px">
+        <strong style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{model.name}</strong>
+      </div>
+      <div class="tag">{model.id}</div>
+    </div>
+  </div>
+  {model.description && <p class="muted" style="margin:0 0 10px;font-size:12.8px;line-height:1.45;-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden">{model.description}</p>}
+  <div class="chip-row" style="margin-bottom:10px">
+    {model.reasoning && <span class="badge accent">reasoning</span>}
+    {model.toolCall && <span class="badge green">tools</span>}
+    {model.openWeights && <span class="badge amber">open weights</span>}
+    {model.attachment && <span class="badge">vision</span>}
+  </div>
+  <div class="split" style="font-size:12.5px">
+    <span class="faint">ctx <span class="mono">{ctx}</span></span>
+    <span class="faint">in <span class="mono">{inPrice}</span></span>
+    <span class="faint">out <span class="mono">{outPrice}</span></span>
+    {range && range.providers > 1 && <span class="badge" style="font-size:10.5px">{range.providers}p</span>}
+  </div>
+</a>
+
+<style>
+  .model-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .model-card:hover {
+    text-decoration: none;
+  }
+  .model-card:hover strong {
+    color: var(--accent);
+  }
+</style>

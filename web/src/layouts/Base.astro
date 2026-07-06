@@ -1,0 +1,57 @@
+---
+import { ClientRouter } from "astro:transitions"
+import "../styles/global.css"
+import { getStats } from "~/lib/catalog"
+
+interface Props {
+  title?: string
+  current?: string
+}
+const { title, current } = Astro.props
+const stats = getStats()
+const nav = [
+  { href: "/", label: "Overview", key: "home" },
+  { href: "/models", label: "Models", key: "models" },
+  { href: "/labs", label: "Labs", key: "labs" },
+  { href: "/providers", label: "Providers", key: "providers" },
+  { href: "/compare", label: "Compare", key: "compare" },
+  { href: "/charts", label: "Charts", key: "charts" },
+]
+const fullTitle = title ? `${title} · Models` : "Models · catalog viewer"
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{fullTitle}</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a href="/" class="brand"><span class="dot"></span>Models</a>
+        <nav class="nav">
+          {nav.map((n) => (
+            <a href={n.href} aria-current={current === n.key ? "page" : undefined}>{n.label}</a>
+          ))}
+        </nav>
+        <div class="header-spacer"></div>
+        <span class="data-meta">{stats.models} models · {stats.labs} labs</span>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container split wrap">
+        <span>
+          Data from <a href="https://models.dev">models.dev</a> · refreshed via
+          <code class="mono">pnpm data:update</code>
+        </span>
+        <span>{stats.models} models · {stats.labs} labs · {stats.withBenchmarks} with benchmarks</span>
+      </div>
+    </footer>
+  </body>
+</html>

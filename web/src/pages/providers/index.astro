@@ -1,0 +1,54 @@
+---
+import Base from "~/layouts/Base.astro"
+import { getProviders } from "~/lib/catalog"
+
+const providers = getProviders()
+// Build a quick map of provider id → model ids from merged catalog's costByProvider too,
+// but api.json is the authoritative source for provider metadata.
+const totalModels = providers.reduce((s, p) => s + p.models.length, 0)
+---
+<Base current="providers" title="Providers">
+  <section class="container" style="padding-top:28px">
+    <div class="split wrap" style="margin-bottom:18px">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:24px">Providers</h1>
+        <p class="muted" style="margin:0">
+          {providers.length} API providers serving {totalModels} model entries. Base URLs, SDK packages, and auth env vars.
+        </p>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>API base</th>
+            <th>SDK</th>
+            <th>Auth</th>
+            <th class="num">Models</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {providers.map((p) => (
+            <tr>
+              <td><strong>{p.name ?? p.id}</strong><div class="tag">{p.id}</div></td>
+              <td>{p.api ? <span class="mono" style="font-size:11.5px">{p.api}</span> : <span class="faint">—</span>}</td>
+              <td>{p.npm ? <span class="mono" style="font-size:11.5px">{p.npm}</span> : <span class="faint">—</span>}</td>
+              <td>
+                {p.env && p.env.length > 0 ? (
+                  <div class="chip-row">
+                    {p.env.map((e) => <span class="badge" style="font-family:var(--mono);font-size:10.5px">{e}</span>)}
+                  </div>
+                ) : <span class="faint">—</span>}
+              </td>
+              <td class="num">{p.models.length}</td>
+              <td>{p.doc && <a href={p.doc} target="_blank" rel="noopener">docs ↗</a>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>

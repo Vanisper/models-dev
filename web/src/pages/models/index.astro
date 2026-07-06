@@ -1,0 +1,50 @@
+---
+import Base from "~/layouts/Base.astro"
+import ModelBrowser from "~/components/ModelBrowser.tsx"
+import type { ModelRow } from "~/components/ModelBrowser.tsx"
+import { getCatalog, priceRange } from "~/lib/catalog"
+
+const catalog = getCatalog()
+const labNameOf = new Map(catalog.labs.map((l) => [l.id, l.name]))
+
+const rows: ModelRow[] = catalog.models.map((m) => {
+  const range = priceRange(m)
+  const costs = m.costByProvider ? Object.values(m.costByProvider) : []
+  const inMin = costs.length ? Math.min(...costs.map((c) => c.input)) : m.cost?.input
+  const outMin = costs.length ? Math.min(...costs.map((c) => c.output)) : m.cost?.output
+  return {
+    id: m.id,
+    name: m.name,
+    lab: m.lab,
+    labName: labNameOf.get(m.lab) ?? m.lab,
+    slug: m.slug,
+    description: m.description,
+    reasoning: m.reasoning,
+    toolCall: m.toolCall,
+    openWeights: m.openWeights,
+    attachment: m.attachment,
+    inputModalities: m.modalities.input,
+    outputModalities: m.modalities.output,
+    ctx: m.limit?.context,
+    inMin,
+    outMin,
+    providers: costs.length || (m.cost ? 1 : 0),
+    releaseDate: m.releaseDate,
+  }
+})
+
+const labs = catalog.labs
+  .map((l) => ({ id: l.id, name: l.name, count: l.models.length }))
+  .sort((a, b) => b.count - a.count)
+---
+<Base current="models" title="Models">
+  <section class="container" style="padding-top:28px">
+    <div class="split wrap" style="margin-bottom:18px">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:24px">Models</h1>
+        <p class="muted" style="margin:0">Search and filter all {rows.length} models across {labs.length} labs.</p>
+      </div>
+    </div>
+    <ModelBrowser client:load models={rows} labs={labs} />
+  </section>
+</Base>

@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+web/node_modules/
+
+# astro output
+web/dist/
+web/.astro/
+
+# data — fetched snapshots are large and reproducible
+data/raw/*.json
+data/raw/labs.html
+data/*.merged.json
+data/providers.json
+
+# keep fetched logos (small, static assets) under version control? 
+# uncomment to ignore:
+# web/public/logos/labs/*.svg
+
+# logs / os
+*.log
+.DS_Store
+.env
+.env.*
